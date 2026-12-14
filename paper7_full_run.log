@@ -20,7 +20,7 @@
     q = 36: L_q = 33385282 = 2 * 7 * 23 * 103681, patterns 46656
     q = 38: L_q = 87403803 = 3 * 29134601, patterns 38
     q = 40: L_q = 228826127 = 47 * 1601 * 3041, patterns 1600
-  patterns: 490,207; cycles: 19 [8 s]
+  patterns: 490,207; cycles: 19 [9 s]
   by (q, k): [((2, 1), 1), ((4, 1), 1), ((28, 3), 16), ((34, 3), 1)]
   least first entries: q = 28 from 3.68e+11 to 7.81e+11; q = 34: 1.74e+14
   [ok] 490,207 patterns and 19 cycles
@@ -52,7 +52,8 @@
   [ok] q = 44, k =  3, t = 0: Lemma 1, (4) exact, (5); Y*tau/G = 1.005
   cycles checked: 24; Y*tau/G between 0.50 and 2.67
   k = 1: Y*tau/G = 1/2, 2/3, 6/7 -> [0.5, 0.6667, 0.8571]
-  constants: phi/sqrt5 = 0.72361 (< 0.7236), -psi/sqrt5 = 0.27639 (< 0.2764), |psi| = 0.6180
+  constants: phi/sqrt5 = 0.7236068 (> 0.7236, so (5) and Proposition 5 use phi/sqrt5), -psi/sqrt5 = 0.2763932 (< 0.2764), |psi| = 0.6180
+  [ok] phi/sqrt5 > 0.7236, 0.3618 < phi/(2 sqrt5), -psi/sqrt5 < 0.2764
 
 == Proposition 5
   [ok] A(q) increases for q <= 40
@@ -75,6 +76,19 @@
   [ok] cycles found = the six of Table 1
   cycles per start: 1.97e-09 (about two per billion)
 
+== Proof of Theorem 6: stopping reasons for alpha <= 10^9 (logs of paper7_count.c in search_logs/)
+  [ok] count logs cover alpha = 1 .. 10^9 without gaps
+  starts 607,927,157: returned 6, first entry below alpha 570,191,489, entry above 2^100 37,735,656 (6.21%), 5,000 steps 6
+  [ok] the starts that return are the six cycles of Table 1
+  [ok] same number of starts as the logs of the full run for alpha <= 10^9
+  stopped at 5,000 steps: start (10, 17) enters the cycle of period 4
+  stopped at 5,000 steps: start (14, 23) enters the cycle of period 4
+  stopped at 5,000 steps: start (19, 31) enters the cycle of period 4
+  stopped at 5,000 steps: start (25, 41) enters the cycle of period 22
+  stopped at 5,000 steps: start (41, 67) enters the cycle of period 22
+  stopped at 5,000 steps: start (67, 109) enters the cycle of period 22
+  [ok] every run stopped at 5,000 steps enters a cycle of Table 1
+
 == Theorem 8, Corollary 9, Table 1
   Table 1: q, k, t, state, Y*tau/G
      1   1               1 (1, 2) 0.500
@@ -90,13 +104,16 @@
 == Proposition 10, Table 2
   q = 1, k = 1, G = 2 = 2, t = 1, alpha_min = 1, G/t = 2
   q = 22, k = 6, G = 40,095 = 3^6 * 5 * 11, t = 492, alpha_min = 97, G/t = 81.49
-     g = (3, 3, 3, 3, 33, 15), q_j = (4, 6, 3, 2, 3, 4); threes: 4 of 6; q > 2k: True; 15 | G: True
+     g = (3, 3, 3, 3, 33, 15), q_j = (4, 4, 6, 3, 2, 3); threes: 4 of 6; q > 2k: True; 15 | G: True
+  [ok] q = 22: every row of Table 2 satisfies (2) in the convention of (R4)
   [ok] q = 22: all multipliers odd and q > 2k
   q = 39, k = 10, G = 141,422,355 = 3^10 * 5 * 479, t = 31, alpha_min = 3,870,813, G/t = 4.562e+06
-     g = (3, 3, 3, 9, 9, 3, 3, 3, 5, 479), q_j = (7, 5, 1, 2, 3, 7, 3, 3, 1, 7); threes: 6 of 10; q > 2k: True; 15 | G: True
+     g = (3, 3, 3, 9, 9, 3, 3, 3, 5, 479), q_j = (7, 7, 5, 1, 2, 3, 7, 3, 3, 1); threes: 6 of 10; q > 2k: True; 15 | G: True
+  [ok] q = 39: every row of Table 2 satisfies (2) in the convention of (R4)
   [ok] q = 39: all multipliers odd and q > 2k
   q = 65, k = 19, G = 38,406,643,198,875 = 3^15 * 5^3 * 7^2 * 19 * 23, t = 18,543,305,864, alpha_min = 4,003, G/t = 2071
-     g = (3, 3, 3, 3, 3, 3, 7, 3, 3, 5, 7, 23, 3, 5, 9, 15, 3, 3, 57), q_j = (3, 2, 6, 4, 3, 1, 5, 1, 14, 1, 2, 3, 3, 3, 5, 1, 1, 4, 3); threes: 11 of 19; q > 2k: True; 15 | G: True
+     g = (3, 3, 3, 3, 3, 3, 7, 3, 3, 5, 7, 23, 3, 5, 9, 15, 3, 3, 57), q_j = (3, 3, 2, 6, 4, 3, 1, 5, 1, 14, 1, 2, 3, 3, 3, 5, 1, 1, 4); threes: 11 of 19; q > 2k: True; 15 | G: True
+  [ok] q = 65: every row of Table 2 satisfies (2) in the convention of (R4)
   [ok] q = 65: all multipliers odd and q > 2k
 
 Total time 18 s. ALL CHECKS PASSED

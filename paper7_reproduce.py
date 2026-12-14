@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """paper7_reproduce.py: reproduces every number quoted in
    Hawarey, M. (2026). A Size Law for Periodic Orbits of the Fibonacci-gcd Cofactor Map, and All Orbits up to Period 40.
-Pure Python 3.8+, no third-party packages. Labels are those of the paper.
-Parts (run all by default, or name some):  product  bound  lucas  search  logs  theorem8  larger
+Version 1.1.0 (revised manuscript, Version 2). Pure Python 3.8+, no third-party packages. Labels are those of the paper.
+Parts (run all by default, or name some):  product  bound  lucas  search  logs  counts  theorem8  larger
   product  : Lemma 1, Theorem 2 (exact in Q(sqrt5)), Corollary 3 on the 24 distinct cycles of Section 4, Proposition 7 and q = 44
   bound    : Proposition 5, A(q) for q <= 40
   lucas    : Proposition 7, all patterns with G = L_q, even q <= 40, every k (under a minute)
   search   : Theorem 6 in pure Python for alpha <= A (default A = 10^6; option --A N); the full 5*10^9 run uses
              paper7_search_original.c (see README)
   logs     : Theorem 6 from the archived logs of the full run (search_logs/): starts tested and the cycles found
+  counts   : proof of Theorem 6, stopping reasons for alpha <= 10^9 from the logs of paper7_count.c (search_logs/)
   theorem8 : Theorem 8 and Corollary 9, Table 1
-  larger   : Proposition 10, Table 2
+  larger   : Proposition 10, Table 2 (segment lengths in the convention of (R4); equation (2) checked exactly)
+Changes from 1.0.0: Table 2 segment lengths are printed in the convention of (R4) (1.0.0 printed them shifted by one
+position); phi/sqrt5 = 0.72361 is printed as > 0.7236; the part 'counts' is new.
 """
 import sys, os, glob, time, itertools
 from math import gcd, isqrt, log2
@@ -49,7 +52,8 @@ def describe(s0):
     for _, _, g in seq: G *= g
     posts = [(n, g) for _, n, g in seq if g > 1]; k = len(posts)
     idx = [i for i, (_, _, g) in enumerate(seq) if g > 1]
-    segs = [(idx[(j + 1) % k] - idx[j]) % q or q for j in range(k)]
+    # (R4): s0 follows an amplification; segment j has q_j steps and ends with the j-th amplification
+    segs = [idx[j] - (idx[j - 1] if j > 0 else -1) for j in range(k)] if k and idx[-1] == q - 1 else None
     amin = min(s[0] for s, _, _ in seq); smin = [s for s, _, _ in seq if s[0] == amin][0]
     return dict(q=q, k=k, G=G, t=G - luc(q), posts=posts, smin=smin, amin=amin,
                 gs=[g for _, g in posts], segs=segs, seq=seq)
@@ -144,7 +148,10 @@ def part_product(lucas_states):
         check(f"q = {q:2d}, k = {k:2d}, t = {d['t']}: Lemma 1, (4) exact, (5); Y*tau/G = {float(Ys[0] * tau / G):.3f}", ok)
     print(f"  cycles checked: {len(cyc)}; Y*tau/G between {min(ratios):.2f} and {max(ratios):.2f}")
     print(f"  k = 1: Y*tau/G = 1/2, 2/3, 6/7 -> {[round(r, 4) for r in ratios[:3]]}")
-    print(f"  constants: phi/sqrt5 = {float(PHI / R5):.5f} (< 0.7236), -psi/sqrt5 = {float(-PSI / R5):.5f} (< 0.2764), |psi| = {float(-PSI):.4f}")
+    print(f"  constants: phi/sqrt5 = {PHI / R5:.7f} (> 0.7236, so (5) and Proposition 5 use phi/sqrt5), "
+          f"-psi/sqrt5 = {-PSI / R5:.7f} (< 0.2764), |psi| = {float(-PSI):.4f}")
+    check("phi/sqrt5 > 0.7236, 0.3618 < phi/(2 sqrt5), -psi/sqrt5 < 0.2764",
+          PHI / R5 > Decimal("0.7236") and PHI / R5 / 2 > Decimal("0.3618") and -PSI / R5 < Decimal("0.2764"))
 
 def part_bound():
     print("\n== Proposition 5")
@@ -201,6 +208,41 @@ def part_logs():
     check("cycles found = the six of Table 1", found == set(KNOWN_SEARCH))
     print(f"  cycles per start: {6 / starts:.2e} (about two per billion)")
 
+def part_counts():
+    print("\n== Proof of Theorem 6: stopping reasons for alpha <= 10^9 (logs of paper7_count.c in search_logs/)")
+    files = sorted(glob.glob(os.path.join(HERE, "search_logs", "paper7_count_*.txt")))
+    tot = dict(tested=0, returned=0, dropped=0, overflow=0, cap=0); cap_runs = []; ret = []; blocks = []
+    for f in files:
+        for line in open(f):
+            p = line.split()
+            if p[0] == "BLOCK":
+                blocks.append((int(p[1]), int(p[2])))
+                for key in tot: tot[key] += int(p[p.index(key) + 1])
+            elif p[0] == "R3": cap_runs.append((int(p[1]), int(p[2])))
+            elif p[0] == "R0": ret.append((int(p[1]), int(p[2])))
+    blocks.sort()
+    contiguous = blocks and blocks[0][0] == 1 and blocks[-1][1] == 10 ** 9 and all(blocks[i][1] + 1 == blocks[i + 1][0] for i in range(len(blocks) - 1))
+    check("count logs cover alpha = 1 .. 10^9 without gaps", bool(contiguous))
+    print(f"  starts {tot['tested']:,}: returned {tot['returned']}, first entry below alpha {tot['dropped']:,}, "
+          f"entry above 2^100 {tot['overflow']:,} ({100 * tot['overflow'] / tot['tested']:.2f}%), 5,000 steps {tot['cap']}")
+    check("the starts that return are the six cycles of Table 1", sorted(ret) == sorted(KNOWN_SEARCH))
+    errs = [f for f in glob.glob(os.path.join(HERE, "search_logs", "paper7_g_*.err"))
+            if int(os.path.basename(f).split("_")[-1].split(".")[0]) <= 750000001]
+    check("same number of starts as the logs of the full run for alpha <= 10^9",
+          tot["tested"] == sum(int(open(f).read().split()[1]) for f in errs))
+    known = {}
+    for s0 in KNOWN_SEARCH:
+        for s, _, _ in describe(s0)["seq"]: known[s] = describe(s0)["q"]
+    entered = []
+    for a, b in cap_runs:
+        s = (a, b)
+        for _ in range(10000):
+            if s in known: break
+            s, _ = R(s)
+        entered.append(known.get(s))
+        print(f"  stopped at 5,000 steps: start {(a, b)} enters the cycle of period {known.get(s)}")
+    check("every run stopped at 5,000 steps enters a cycle of Table 1", all(e is not None for e in entered))
+
 def part_theorem8(lucas_states):
     print("\n== Theorem 8, Corollary 9, Table 1")
     rows = sorted((describe(s) for s in KNOWN_SEARCH), key=lambda d: d["q"])
@@ -229,13 +271,19 @@ def part_larger():
         print(f"  q = {d['q']}, k = {d['k']}, G = {d['G']:,} = {fs}, t = {d['t']:,}, alpha_min = {d['amin']:,}, G/t = {d['G'] / d['t']:.4g}")
         if d["k"] >= 2:
             print(f"     g = {tuple(d['gs'])}, q_j = {tuple(d['segs'])}; threes: {d['gs'].count(3)} of {d['k']}; q > 2k: {d['q'] > 2 * d['k']}; 15 | G: {d['G'] % 15 == 0}")
+            # equation (2) of (R4), exactly in Z[phi]: phi^{q_j} Y_{j-1} - 1 = g_j (Y_j - 1), Y_0 = golden coordinate of s0
+            Ys = [golden(s)] + [golden(n) for n, g in d["posts"]]; ok = Ys[-1] == Ys[0] and sum(d["segs"]) == d["q"]
+            for j in range(1, d["k"] + 1):
+                l = mul(phipow(d["segs"][j - 1]), Ys[j - 1]); g = d["gs"][j - 1]
+                ok &= (l[0] - 1, l[1]) == (g * (Ys[j][0] - 1), g * Ys[j][1])
+            check(f"q = {d['q']}: every row of Table 2 satisfies (2) in the convention of (R4)", ok)
             check(f"q = {d['q']}: all multipliers odd and q > 2k", d["q"] > 2 * d["k"] and all(g % 2 for g in d["gs"]))
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     A = int(sys.argv[sys.argv.index("--A") + 1]) if "--A" in sys.argv else 10 ** 6
     if "--A" in sys.argv: args = [a for a in args if a != str(A)]
-    parts = args or ["lucas", "product", "bound", "search", "logs", "theorem8", "larger"]
+    parts = args or ["lucas", "product", "bound", "search", "logs", "counts", "theorem8", "larger"]
     t0 = time.time(); lucas_states = None
     if "lucas" in parts or "product" in parts or "theorem8" in parts:
         lucas_states = part_lucas() if "lucas" in parts else [f[4] for f in lucas_census(40, verbose=False)[1] if f[1] == 3]
@@ -243,6 +291,7 @@ if __name__ == "__main__":
     if "bound" in parts: part_bound()
     if "search" in parts: part_search(A)
     if "logs" in parts: part_logs()
+    if "counts" in parts: part_counts()
     if "theorem8" in parts: part_theorem8(lucas_states)
     if "larger" in parts: part_larger()
     print(f"\nTotal time {time.time() - t0:.0f} s.", "ALL CHECKS PASSED" if not FAILS else f"FAILED: {FAILS}")

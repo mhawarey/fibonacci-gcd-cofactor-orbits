@@ -30,8 +30,9 @@ Python 3.8 or later is required, with no third-party packages. All arithmetic is
 | `lucas` | Proposition 7: all 490,207 patterns with G = L_q, even q ≤ 40, every k; 19 cycles |
 | `search` | Theorem 6 in pure Python for α ≤ A (default 10^6): the same cycles as Table 1 in that range |
 | `logs` | Theorem 6 from the archived logs of the full C run: 21 blocks, 3,039,635,462 starts, the six cycles of Table 1 |
+| `counts` | Proof of Theorem 6: how often each stopping limit is reached for α ≤ 10^9, from the logs of `paper7_count.c` |
 | `theorem8` | Theorem 8 and Corollary 9, Table 1: exactly 22 cycles with q ≤ 40; amplification counts {1, 3, 6, 10} |
-| `larger` | Proposition 10 and Table 2: the cycles with t ≥ 1, their multipliers and G/t |
+| `larger` | Proposition 10 and Table 2: the cycles with t ≥ 1, their multipliers g_j and segment lengths q_j in the convention of (R4), with an exact check of equation (2) on every row, and G/t |
 
 ## The full search of Theorem 6 (C)
 
@@ -55,6 +56,24 @@ Log format, in `search_logs/`:
 gcc -O2 -o paper7_search paper7_search.c -lm
 ./paper7_search 1 1000000 5000 --cycles-only
 ```
+
+## Stopping reasons (proof of Theorem 6)
+
+The logs of the full run record only the cycles and the number of starts per block. `paper7_count.c` repeats the search with the same start rule, iteration and stopping order, and records why each run stopped. Its option `trace` prints one line per start exactly as the trace program of the paper (`alpha beta steps amplifications reason`); its option `count` prints the number of starts per reason and lists every start that returned (reason 0) or reached the step cap (reason 3). It agrees start by start with the trace program (identical SHA-256 of the per-start output on α in [1, 3·10^5], [2.5·10^9+1, 2.5·10^9+2·10^5] and [5·10^9−2·10^5+1, 5·10^9]).
+
+```
+gcc -O3 -o paper7_count paper7_count.c -lm
+./paper7_count 1 500000000 5000 count > search_logs/paper7_count_1.txt
+./paper7_count 500000001 1000000000 5000 count > search_logs/paper7_count_500000001.txt
+```
+
+The two blocks took about half an hour each on one core.
+
+## Changes in Version 1.1.0
+
+- `larger` prints the segment lengths of Table 2 in the convention of (R4), where segment j ends with the j-th amplification. Version 1.0.0 printed each length one position out of step with its multiplier. It now also checks equation (2) exactly on every row.
+- `product` prints φ/√5 = 0.7236068 as greater than 0.7236 (Version 1.0.0 labelled it "< 0.7236"); the checks themselves always used φ/√5.
+- New: `paper7_count.c`, its logs, and the part `counts`.
 
 ## Citation
 

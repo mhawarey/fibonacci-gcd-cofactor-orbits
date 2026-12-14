@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "Reproduction Code for \"A Size Law for Periodic Orbits of the Fibonacci–gcd Cofactor Map, and All Orbits up to Period 40\""
-version: 1.0.0
-date-released: 2026-11-26
+version: 1.1.0
+date-released: 2026-12-14
 license: MIT
 authors:
   - family-names: Hawarey
