@@ -2,7 +2,7 @@
 
 This repository reproduces every computation in
 
-> Hawarey, M. (2026). A Size Law for Periodic Orbits of the Fibonacci–gcd Cofactor Map, and All Orbits up to Period 40. *AIR Journal of Mathematics and Computational Sciences*.
+> Hawarey, M. (2026). A Size Law for Periodic Orbits of the Fibonacci–gcd Cofactor Map, and All Orbits up to Period 40. *AIR Journal of Mathematics and Computational Sciences*. >> this will be updated once the paper is published.
 
 ## The objects
 
